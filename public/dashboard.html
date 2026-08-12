@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Gateway · Merchant dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Spline+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --ink:#16233A; --ink-soft:#43506B; --paper:#FCFBF7; --paper-dim:#F3F0E7;
+    --line:#DCD6C8; --amber:#B96A1E; --green:#1F7A4D; --red:#A03B2E; --blue:#2B5C8A;
+  }
+  * { box-sizing:border-box; margin:0; }
+  body {
+    font-family:"Spline Sans",system-ui,sans-serif; background:var(--ink); color:var(--ink);
+    min-height:100vh; padding:24px 16px;
+  }
+  .wrap { max-width:1080px; margin:0 auto; background:var(--paper); border-radius:14px;
+    box-shadow:0 24px 60px rgba(0,0,0,.45); overflow:hidden; }
+  header { padding:20px 24px; border-bottom:1px solid var(--line); display:flex;
+    justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; }
+  h1 { font-size:18px; font-weight:600; }
+  .eyebrow { font-family:"IBM Plex Mono",monospace; font-size:11px; letter-spacing:.14em;
+    text-transform:uppercase; color:var(--ink-soft); }
+  .controls { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  input, select, button {
+    font:500 13px "Spline Sans",sans-serif; border:1px solid var(--line); border-radius:8px;
+    padding:8px 12px; background:#fff; color:var(--ink); }
+  input { font-family:"IBM Plex Mono",monospace; width:240px; }
+  button { background:var(--ink); color:var(--paper); cursor:pointer; border-color:var(--ink); }
+  button:hover { opacity:.85; }
+  .totals { display:flex; gap:18px; padding:14px 24px; background:var(--paper-dim);
+    border-bottom:1px solid var(--line); font-family:"IBM Plex Mono",monospace; font-size:13px;
+    flex-wrap:wrap; }
+  .totals b { color:var(--ink); } .totals span { color:var(--ink-soft); }
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; padding:11px 24px; font-size:13px; border-bottom:1px solid var(--line);
+    white-space:nowrap; }
+  th { font-family:"IBM Plex Mono",monospace; font-size:10.5px; letter-spacing:.1em;
+    text-transform:uppercase; color:var(--ink-soft); }
+  td.mono, .addr { font-family:"IBM Plex Mono",monospace; }
+  .addr { color:var(--ink-soft); font-size:12px; }
+  .pill { font-family:"IBM Plex Mono",monospace; font-size:11px; padding:3px 9px; border-radius:999px;
+    border:1px solid; display:inline-block; }
+  .pill.pending { color:var(--ink-soft); border-color:var(--line); }
+  .pill.confirming { color:var(--amber); border-color:var(--amber); background:rgba(185,106,30,.08); }
+  .pill.paid { color:var(--green); border-color:var(--green); background:rgba(31,122,77,.08); }
+  .pill.expired { color:var(--red); border-color:var(--red); background:rgba(160,59,46,.06); }
+  .msg { padding:40px 24px; text-align:center; color:var(--ink-soft); }
+  .foot { padding:10px 24px; font-family:"IBM Plex Mono",monospace; font-size:11px;
+    color:var(--ink-soft); display:flex; justify-content:space-between; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <div class="eyebrow">Self-hosted gateway</div>
+        <h1>Merchant dashboard</h1>
+      </div>
+      <div class="controls">
+        <input id="key" type="password" placeholder="API key" autocomplete="off" />
+        <select id="filter">
+          <option value="">All statuses</option>
+          <option value="pending">Pending</option>
+          <option value="confirming">Confirming</option>
+          <option value="paid">Paid</option>
+          <option value="expired">Expired</option>
+        </select>
+        <button id="refresh">Refresh</button>
+      </div>
+    </header>
+    <div class="totals" id="totals"></div>
+    <div id="body"><div class="msg">Enter your API key to load invoices.</div></div>
+    <div class="foot"><span id="status">—</span><span>auto-refreshes every 10s</span></div>
+  </div>
+
+<script>
+(() => {
+  const $ = (s) => document.getElementById(s);
+  const KEY = "gateway_dashboard_key";
+  $("key").value = localStorage.getItem(KEY) || "";
+
+  const fmtTime = (ms) => new Date(ms).toLocaleString();
+  const short = (a) => a ? a.slice(0, 8) + "…" + a.slice(-6) : "—";
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;" }[c]));
+
+  async function load() {
+    const key = $("key").value.trim();
+    if (!key) return;
+    localStorage.setItem(KEY, key);
+    const status = $("filter").value;
+    try {
+      const res = await fetch("/api/invoices?limit=200" + (status ? "&status=" + status : ""), {
+        headers: { Authorization: "Bearer " + key },
+      });
+      if (res.status === 401) { render401(); return; }
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      render(await res.json());
+      $("status").textContent = "Loaded " + new Date().toLocaleTimeString();
+    } catch (e) {
+      $("body").innerHTML = `<div class="msg">Couldn't load: ${esc(e.message)}</div>`;
+    }
+  }
+
+  function render401() {
+    $("body").innerHTML = `<div class="msg">Invalid API key — check it and try again.</div>`;
+    $("totals").innerHTML = "";
+  }
+
+  function render(rows) {
+    const counts = { pending:0, confirming:0, paid:0, expired:0 };
+    for (const r of rows) counts[r.status] = (counts[r.status] || 0) + 1;
+    const paidUsd = rows.filter(r => r.status === "paid" && r.amount_usd)
+      .reduce((s, r) => s + r.amount_usd, 0);
+    $("totals").innerHTML =
+      `<span>Showing <b>${rows.length}</b></span>` +
+      `<span>Paid <b>${counts.paid}</b></span>` +
+      `<span>Confirming <b>${counts.confirming}</b></span>` +
+      `<span>Pending <b>${counts.pending}</b></span>` +
+      `<span>Expired <b>${counts.expired}</b></span>` +
+      (paidUsd ? `<span>Paid total <b>$${paidUsd.toFixed(2)}</b></span>` : "");
+
+    if (!rows.length) { $("body").innerHTML = `<div class="msg">No invoices yet.</div>`; return; }
+
+    const head = `<tr><th>Created</th><th>Status</th><th>Amount</th><th>USD</th>
+      <th>Order ref</th><th>Address</th><th>Confs</th></tr>`;
+    const body = rows.map(r => `<tr>
+      <td class="mono">${fmtTime(r.created_at)}</td>
+      <td><span class="pill ${r.status}">${r.status}</span></td>
+      <td class="mono">${esc(r.amount)} ${esc(r.symbol)}</td>
+      <td class="mono">${r.amount_usd != null ? "$" + r.amount_usd.toFixed(2) : "—"}</td>
+      <td>${esc(r.merchant_ref) || "—"}</td>
+      <td class="addr">${short(r.address)}</td>
+      <td class="mono">${r.confirmations}/${r.confirmations_required}</td>
+    </tr>`).join("");
+    $("body").innerHTML = `<table><thead>${head}</thead><tbody>${body}</tbody></table>`;
+  }
+
+  $("refresh").addEventListener("click", load);
+  $("filter").addEventListener("change", load);
+  $("key").addEventListener("keydown", (e) => { if (e.key === "Enter") load(); });
+  if ($("key").value) load();
+  setInterval(() => { if ($("key").value.trim()) load(); }, 10000);
+})();
+</script>
+</body>
+</html>

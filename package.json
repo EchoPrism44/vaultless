@@ -1,0 +1,37 @@
+{
+  "name": "vaultless",
+  "version": "0.1.0",
+  "description": "Self-hosted, non-custodial crypto checkout for EVM L2s: HD-wallet invoice addresses, on-chain confirmation tracking, signed webhooks, hosted checkout.",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "setup": "node src/setup.js",
+    "sweep": "node src/sweep.js",
+    "example-merchant": "node integration/example-merchant.js",
+    "test": "node --test \"test/*.test.js\""
+  },
+  "keywords": [
+    "crypto-payments",
+    "stablecoin",
+    "usdc",
+    "non-custodial",
+    "self-hosted",
+    "payment-gateway",
+    "ethereum",
+    "base",
+    "arbitrum",
+    "evm"
+  ],
+  "engines": {
+    "node": ">=22.5"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "ethers": "^6.13.4",
+    "express": "^4.21.1",
+    "qrcode": "^1.5.4"
+  },
+  "license": "MIT"
+}

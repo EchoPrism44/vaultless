@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Checkout</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Spline+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --ink: #16233A;
+    --ink-soft: #43506B;
+    --paper: #FCFBF7;
+    --paper-dim: #F3F0E7;
+    --line: #DCD6C8;
+    --amber: #B96A1E;
+    --green: #1F7A4D;
+    --red: #A03B2E;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Spline Sans", system-ui, sans-serif;
+    background: var(--ink);
+    background-image: radial-gradient(rgba(252,251,247,.05) 1px, transparent 1px);
+    background-size: 22px 22px;
+    color: var(--ink);
+    display: grid;
+    place-items: center;
+    padding: 28px 16px;
+  }
+  .slip {
+    width: 100%;
+    max-width: 420px;
+    background: var(--paper);
+    border-radius: var(--radius);
+    box-shadow: 0 24px 60px rgba(0,0,0,.45);
+    overflow: hidden;
+  }
+  .slip-head {
+    padding: 22px 26px 18px;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+  }
+  .eyebrow {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 11px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+  .merchant { font-weight: 600; font-size: 17px; margin-top: 2px; }
+  .chain-tag {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 11px;
+    color: var(--ink-soft);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 4px 10px;
+    white-space: nowrap;
+  }
+  .amount-row { padding: 20px 26px 6px; }
+  .amount {
+    font-family: "IBM Plex Mono", monospace;
+    font-weight: 600;
+    font-size: 34px;
+    letter-spacing: -.01em;
+    font-variant-numeric: tabular-nums;
+  }
+  .amount .sym { font-size: 18px; color: var(--ink-soft); font-weight: 500; }
+  .usd-note { font-size: 13px; color: var(--ink-soft); margin-top: 2px; }
+  .desc { font-size: 14px; color: var(--ink-soft); padding: 0 26px 18px; }
+
+  /* Perforated stub holding the QR */
+  .stub {
+    position: relative;
+    background: var(--paper-dim);
+    border-top: 1.5px dashed var(--line);
+    border-bottom: 1.5px dashed var(--line);
+    padding: 22px 26px;
+    display: flex;
+    gap: 20px;
+    align-items: center;
+  }
+  .stub::before, .stub::after {
+    content: ""; position: absolute; top: -9px; width: 18px; height: 18px;
+    border-radius: 50%; background: var(--ink);
+  }
+  .stub::before { left: -9px; } .stub::after { right: -9px; }
+  .qr {
+    width: 132px; height: 132px; border-radius: 10px;
+    background: #fff; padding: 6px; border: 1px solid var(--line);
+    flex-shrink: 0;
+  }
+  .qr img { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+  .stub-side { min-width: 0; flex: 1; }
+  .field-label {
+    font-family: "IBM Plex Mono", monospace; font-size: 10px;
+    letter-spacing: .14em; text-transform: uppercase; color: var(--ink-soft);
+    margin-bottom: 4px;
+  }
+  .address {
+    font-family: "IBM Plex Mono", monospace; font-size: 12.5px;
+    word-break: break-all; line-height: 1.5;
+  }
+  .stub-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  button, .btn {
+    font: 500 13px "Spline Sans", sans-serif;
+    border: 1px solid var(--ink); border-radius: 8px;
+    background: var(--ink); color: var(--paper);
+    padding: 8px 14px; cursor: pointer; text-decoration: none;
+    transition: opacity .15s;
+  }
+  button.ghost { background: transparent; color: var(--ink); }
+  button:hover, .btn:hover { opacity: .85; }
+  button:focus-visible, .btn:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+
+  /* Confirmation block tiles — the signature element */
+  .blocks-row { padding: 20px 26px 8px; }
+  .blocks { display: flex; gap: 6px; margin-top: 8px; }
+  .block {
+    flex: 1; height: 14px; border-radius: 4px;
+    border: 1px solid var(--line); background: transparent;
+    transition: background .4s, border-color .4s;
+  }
+  .block.filled { background: var(--green); border-color: var(--green); }
+  .block.pulsing { border-color: var(--amber); animation: pulse 1.4s ease-in-out infinite; }
+  @keyframes pulse { 50% { background: rgba(185,106,30,.25); } }
+  @media (prefers-reduced-motion: reduce) { .block.pulsing { animation: none; background: rgba(185,106,30,.25); } }
+
+  .status-line {
+    padding: 6px 26px 22px;
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 13.5px; color: var(--ink-soft);
+  }
+  .status-line strong { color: var(--ink); font-weight: 600; }
+  .timer { font-family: "IBM Plex Mono", monospace; font-variant-numeric: tabular-nums; }
+
+  .banner {
+    margin: 0 26px 22px; padding: 14px 16px; border-radius: 10px;
+    font-size: 14px; line-height: 1.45; display: none;
+  }
+  .banner.paid { display: block; background: #E7F2EB; border: 1px solid #BFD9CB; color: var(--green); }
+  .banner.expired { display: block; background: #F6E9E6; border: 1px solid #E2C5BE; color: var(--red); }
+  .banner.partial { display: block; background: #F6EEE2; border: 1px solid #E5D3B8; color: var(--amber); }
+
+  .foot {
+    border-top: 1px solid var(--line);
+    padding: 12px 26px; font-size: 11.5px; color: var(--ink-soft);
+    display: flex; justify-content: space-between;
+    font-family: "IBM Plex Mono", monospace;
+  }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+  <main class="slip" id="slip" aria-live="polite">
+    <div class="slip-head">
+      <div>
+        <div class="eyebrow">Payment request</div>
+        <div class="merchant" id="desc">Loading…</div>
+      </div>
+      <div class="chain-tag" id="chain"></div>
+    </div>
+
+    <div class="amount-row">
+      <div class="amount"><span id="amount">—</span> <span class="sym" id="symbol"></span></div>
+      <div class="usd-note" id="usdNote"></div>
+    </div>
+    <div class="desc" id="ref"></div>
+
+    <div class="stub" id="stub">
+      <div class="qr"><img id="qr" alt="Payment QR code" /></div>
+      <div class="stub-side">
+        <div class="field-label">Send exactly to</div>
+        <div class="address" id="address">—</div>
+        <div class="stub-actions">
+          <button id="copyAddr">Copy address</button>
+          <button id="copyAmt" class="ghost">Copy amount</button>
+          <a id="walletLink" class="btn hidden" href="#">Open in wallet</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="blocks-row">
+      <div class="field-label" id="blocksLabel">Confirmations</div>
+      <div class="blocks" id="blocks"></div>
+    </div>
+
+    <div class="status-line">
+      <span id="statusText"><strong>Waiting for payment</strong></span>
+      <span class="timer" id="timer"></span>
+    </div>
+
+    <div class="banner" id="banner"></div>
+
+    <div class="foot">
+      <span id="invoiceId"></span>
+      <span>self-hosted gateway</span>
+    </div>
+  </main>
+
+<script>
+(() => {
+  const id = location.pathname.split("/").pop();
+  const $ = (s) => document.getElementById(s);
+  let invoice = null;
+  let lastPosted = null;
+
+  // When embedded via embed.js, notify the parent page of status changes so it
+  // can react (close on paid, show a receipt, etc.). targetOrigin "*" is fine —
+  // this carries no secrets and the embed validates our origin on its side.
+  function postStatus(inv) {
+    if (window.parent === window || inv.status === lastPosted) return;
+    lastPosted = inv.status;
+    window.parent.postMessage({ type: "gateway:status", status: inv.status, id: inv.id }, "*");
+  }
+
+  const fmt = (raw, decimals = 18) => {
+    const s = BigInt(raw).toString().padStart(decimals + 1, "0");
+    const int = s.slice(0, -decimals), frac = s.slice(-decimals).replace(/0+$/, "");
+    return frac ? `${int}.${frac}` : int;
+  };
+
+  function renderBlocks(filled, required, pulsing) {
+    const wrap = $("blocks");
+    wrap.innerHTML = "";
+    for (let i = 0; i < required; i++) {
+      const b = document.createElement("div");
+      b.className = "block" + (i < filled ? " filled" : pulsing && i === filled ? " pulsing" : "");
+      wrap.appendChild(b);
+    }
+  }
+
+  function render(inv) {
+    invoice = inv;
+    postStatus(inv);
+    $("desc").textContent = inv.description || "Crypto payment";
+    $("chain").textContent = inv.chain;
+    $("amount").textContent = inv.amount;
+    $("symbol").textContent = inv.symbol;
+    $("usdNote").textContent = inv.amount_usd ? `≈ $${inv.amount_usd.toFixed(2)} USD at invoice time` : "";
+    $("ref").textContent = inv.merchant_ref ? `Order ${inv.merchant_ref}` : "";
+    $("address").textContent = inv.address;
+    $("qr").src = `/api/invoices/${inv.id}/qr`;
+    $("invoiceId").textContent = inv.id.slice(0, 8);
+    $("blocksLabel").textContent = `Confirmations · ${inv.confirmations}/${inv.confirmations_required}`;
+
+    const wallet = $("walletLink");
+    const uri = inv.asset === "token"
+      ? null // EIP-681 token URIs are built server-side into the QR only
+      : `ethereum:${inv.address}@${inv.chain_id}?value=${inv.amount_raw}`;
+    if (uri) { wallet.href = uri; wallet.classList.remove("hidden"); }
+
+    const banner = $("banner");
+    banner.className = "banner";
+    const paidSome = BigInt(inv.paid_raw || "0") > 0n;
+    const underpaid = paidSome && BigInt(inv.paid_raw) < BigInt(inv.amount_raw);
+
+    if (inv.status === "paid") {
+      renderBlocks(inv.confirmations_required, inv.confirmations_required, false);
+      $("statusText").innerHTML = "<strong>Payment confirmed</strong>";
+      banner.classList.add("paid");
+      banner.textContent = "Paid in full. You can close this page — the merchant has been notified.";
+      $("stub").style.opacity = .45;
+    } else if (inv.status === "expired") {
+      renderBlocks(0, inv.confirmations_required, false);
+      $("statusText").innerHTML = "<strong>Invoice expired</strong>";
+      banner.classList.add("expired");
+      banner.textContent = "This invoice expired before payment was detected. Please return to the store and start a new checkout.";
+      $("stub").style.opacity = .45;
+    } else if (inv.status === "confirming") {
+      renderBlocks(inv.confirmations, inv.confirmations_required, true);
+      $("statusText").innerHTML = "<strong>Payment detected</strong> — confirming on-chain";
+    } else {
+      renderBlocks(0, inv.confirmations_required, paidSome);
+      $("statusText").innerHTML = underpaid
+        ? "<strong>Partial payment received</strong>"
+        : "<strong>Waiting for payment</strong>";
+      if (underpaid) {
+        const remaining = BigInt(inv.amount_raw) - BigInt(inv.paid_raw);
+        const dp = inv.decimals ?? 18;
+        banner.classList.add("partial");
+        banner.textContent = `Received ${fmt(inv.paid_raw, dp)} ${inv.symbol} so far — send the remaining ${fmt(remaining.toString(), dp)} ${inv.symbol} to the same address.`;
+      }
+    }
+  }
+
+  function tickTimer() {
+    if (!invoice || invoice.status === "paid" || invoice.status === "expired") {
+      $("timer").textContent = "";
+      return;
+    }
+    const ms = invoice.expires_at - Date.now();
+    if (ms <= 0) { $("timer").textContent = "expired"; return; }
+    const m = Math.floor(ms / 60000), s = Math.floor((ms % 60000) / 1000);
+    $("timer").textContent = `expires in ${m}:${String(s).padStart(2, "0")}`;
+  }
+
+  async function poll() {
+    try {
+      const res = await fetch(`/api/invoices/${id}/public`);
+      if (res.ok) render(await res.json());
+      else if (res.status === 404) $("desc").textContent = "Invoice not found";
+    } catch { /* transient network error — keep last state */ }
+  }
+
+  const copy = (btn, text, label) => btn.addEventListener("click", async () => {
+    await navigator.clipboard.writeText(text());
+    const old = btn.textContent;
+    btn.textContent = "Copied ✓";
+    setTimeout(() => (btn.textContent = old), 1400);
+  });
+  copy($("copyAddr"), () => invoice?.address ?? "");
+  copy($("copyAmt"), () => invoice?.amount ?? "");
+
+  poll();
+  setInterval(poll, 5000);
+  setInterval(tickTimer, 1000);
+})();
+</script>
+</body>
+</html>

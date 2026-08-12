@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: crypto-gateway-demo
+    runtime: docker
+    plan: free
+    healthCheckPath: /healthz
+    envVars:
+      - key: MNEMONIC          # paste from your .env, or run `npm run setup`
+        sync: false
+      - key: API_KEY
+        sync: false
+      - key: WEBHOOK_SECRET
+        sync: false
+      - key: CHAIN             # demo on a testnet
+        value: sepolia
+      - key: DEMO_STORE
+        value: "true"
